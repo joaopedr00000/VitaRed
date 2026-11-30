@@ -17,6 +17,9 @@ int main(){
     f.tab=vr::Tab::Home; f.community="vitahacks"; assert(f.visible().size()==2);
     f.community.clear(); f.sort=vr::Sort::New; assert(f.visible().front()==5);
     f.sort=vr::Sort::Top; assert(f.visible().front()==0);
+    f.query="HANDHELD GAMING"; assert(f.visible().size()==1 && f.visible()[0]==3);
+    f.query="does not exist"; assert(f.visible().empty());
+    f.query.clear(); assert(f.visible().size()==6);
     f.tab=vr::Tab::Settings; assert(f.visible().empty());
     std::istringstream input("1\tvitahacks\treader\tTitle\tBody\n1\tduplicate\treader\tTitle\tBody\nbad\n2\tcommunity\treader\tAnother title\tAnother body\n");
     auto imported=vr::LocalSource::parse(input);
