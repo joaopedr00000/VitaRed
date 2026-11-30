@@ -17,14 +17,15 @@ struct Palette {
 constexpr Palette dark={col(13,15,21),col(23,26,35),col(32,36,47),col(44,49,61),col(245,246,250),col(165,173,190),col(55,62,76),col(255,92,45)};
 constexpr Palette light={col(234,238,244),col(245,247,251),col(255,255,255),col(219,226,236),col(29,35,45),col(75,85,102),col(187,198,211),col(194,52,12)};
 const std::array<const char*,5> tabs={"Home","Popular","Communities","Saved","Settings"};
-const std::array<const char*,4> communities={"vitahacks","PSVitaHomebrew","opensource","gaming"};
+
 const std::array<const char*,3> sorts={"Hot","New","Top"};
 struct App {
     vr::SampleSource source;
     vr::LocalSource local{"ux0:data/VitaRed/posts.tsv"};
     vr::Feed feed{local};
     bool demo=feed.posts.empty();
-    App(){if(demo)feed.posts=source.load();}
+    std::vector<std::string> communities;
+    App(){if(demo)feed.posts=source.load(); for(const auto& post:feed.posts) if(std::find(communities.begin(),communities.end(),post.community)==communities.end()) communities.push_back(post.community);}
     vita2d_pgf* font=nullptr;
     bool isLight=false, running=true, detail=false, sidebarFocus=false;
     int selected=0, top=0;
@@ -78,6 +79,7 @@ struct App {
         if(feed.tab==vr::Tab::Settings){
             if(selected==0)isLight=!isLight; else running=false;
         }else if(feed.tab==vr::Tab::Communities){
+            if(communities.empty())return;
             auto community=communities[selected];tab(0);feed.community=community;
         }else{
             auto v=feed.visible();
