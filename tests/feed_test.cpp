@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "feed.hpp"
 #include "local_source.hpp"
+#include "lab.hpp"
 #include <sstream>
 #include <cassert>
 int main(){
@@ -26,4 +27,11 @@ int main(){
     assert(imported.size()==2 && imported[1].community=="community");
     std::istringstream oversized(std::string(9000,'x')+"\n3\tcommunity\treader\tTitle\tBody\n");
     assert(vr::LocalSource::parse(oversized).size()==1);
+    auto comments=vr::demoComments();
+    assert(vr::visibleComments(comments).size()==7);
+    assert(vr::commentDepth(comments,2)==2);
+    comments[0].collapsed=true; assert(vr::visibleComments(comments).size()==5);
+    comments[0].collapsed=false; comments[1].collapsed=true;
+    assert(vr::visibleComments(comments).size()==6);
+    comments[1].collapsed=false; assert(vr::visibleComments(comments).size()==7);
 }
