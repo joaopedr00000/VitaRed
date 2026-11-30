@@ -4,6 +4,7 @@
 #include <psp2/kernel/processmgr.h>
 #include <vita2d.h>
 #include "feed.hpp"
+#include "local_source.hpp"
 #include <array>
 #include <sstream>
 #include <string>
@@ -20,7 +21,10 @@ const std::array<const char*,4> communities={"vitahacks","PSVitaHomebrew","opens
 const std::array<const char*,3> sorts={"Hot","New","Top"};
 struct App {
     vr::SampleSource source;
-    vr::Feed feed{source};
+    vr::LocalSource local{"ux0:data/VitaRed/posts.tsv"};
+    vr::Feed feed{local};
+    bool demo=feed.posts.empty();
+    App(){if(demo)feed.posts=source.load();}
     vita2d_pgf* font=nullptr;
     bool isLight=false, running=true, detail=false, sidebarFocus=false;
     int selected=0, top=0;
@@ -101,7 +105,7 @@ struct App {
         if(b&SCE_CTRL_CROSS)open();
         if(b&SCE_CTRL_CIRCLE)back();
         if(b&SCE_CTRL_TRIANGLE)action(true);
-        if(b&SCE_CTRL_SQUARE)action(false,1);
+        
     }
     void touch(int x,int y){
         if(x<220 && y>=88 && y<338){tab((y-88)/50);return;}
@@ -109,7 +113,7 @@ struct App {
         if(x<232)return;
         if(detail){
             if(y>=380 && y<435){
-                if(x<415)action(false,1);else if(x<580)action(false,-1);else action(true);
+                if(x>=580)action(true);
             }
             return;
         }
@@ -125,7 +129,7 @@ struct App {
         rect(0,0,960,61,c.sidebar);rect(0,61,218,439,c.sidebar);
         round(17,12,40,36,c.accent,10);text(25,38,"VR",col(255,255,255),0.9f);
         text(70,39,"VitaRed",c.text,1.35f);
-        text(590,38,"OFFLINE PREVIEW",c.muted,0.8f);
+        text(590,38,demo?"OFFLINE DEMO":"LOCAL READER",c.muted,0.8f);
         text(850,38,"v0.1.0",c.muted,0.8f);
         for(int i=0;i<5;++i){
             int y=88+i*50;
@@ -139,16 +143,14 @@ struct App {
             auto& a=feed.posts[opened];
             text(238,91,"Post  /  r/"+a.community,c.muted,0.9f);
             round(234,112,710,369,c.panel);
-            text(252,144,"u/"+a.author+"  |  Sample content",c.muted,0.85f);
+            text(252,144,"u/"+a.author+(demo?"  |  Sample content":"  |  Imported content"),c.muted,0.85f);
             wrapped(252,185,674,a.title,c.text,1.3f,2);
             wrapped(252,255,674,a.body,c.text,1.0f,4);
             rect(252,345,674,1,c.line);
-            text(252,373,"Comments: offline examples are not available.",c.muted,0.9f);
-            round(252,390,148,40,a.vote==1?c.focus:c.sidebar);
-            round(416,390,148,40,a.vote==-1?c.focus:c.sidebar);
+            text(252,373,"Read-only mode / no network connection",c.muted,0.9f);
+            
             round(580,390,345,40,a.saved?c.focus:c.sidebar);
-            text(266,417,"Upvote "+std::to_string(a.score+a.vote),a.vote==1?c.accent:c.text,0.9f);
-            text(430,417,"Downvote",a.vote==-1?c.accent:c.text,0.9f);
+            
             text(596,417,a.saved?"Saved":"Save post",a.saved?c.accent:c.text,0.9f);
         }else{
             std::string heading=feed.community.empty()?tabs[tabIndex()]:"r/"+feed.community;
@@ -162,7 +164,7 @@ struct App {
                     round(234,y,710,112,selected==j&&!sidebarFocus?c.focus:c.panel);
                     std::string title=feed.tab==vr::Tab::Communities?std::string("r/")+communities[j]:(j==0?(isLight?"Theme: Light":"Theme: Dark"):"Exit VitaRed");
                     text(253,y+43,title,c.text,1.2f);
-                    text(253,y+78,feed.tab==vr::Tab::Communities?"Open sample community":"Press X or tap to select",c.muted,0.85f);
+                    text(253,y+78,feed.tab==vr::Tab::Communities?"Open community":"Press X or tap to select",c.muted,0.85f);
                     if(j==selected&&!sidebarFocus)rect(235,y+12,4,88,c.accent);
                 }
             }else if(v.empty()){
@@ -177,13 +179,12 @@ struct App {
                 vita2d_draw_fill_circle(266,y+23,11,c.accent);
                 text(287,y+30,"r/"+a.community+"  |  u/"+a.author,c.muted,0.8f);
                 wrapped(252,y+59,674,a.title,c.text,1.05f,1);
-                text(252,y+93,"Votes "+std::to_string(a.score+a.vote),a.vote?c.accent:c.muted,0.85f);
-                text(413,y+93,std::to_string(a.comments)+" comments (sample)",c.muted,0.85f);
+                text(252,y+93,demo?"Sample post":"Imported post",c.muted,0.85f);
                 if(a.saved)text(830,y+93,"Saved",c.accent,0.85f);
             }
         }
         rect(0,500,960,44,c.sidebar);
-        text(19,527,"X Open   O Back   Square Upvote   Triangle Save   L/R Tabs   Select Sort   Start Settings",c.muted,0.78f);
+        text(19,527,"X Open   O Back   Triangle Save   L/R Tabs   Select Sort   Start Settings",c.muted,0.78f);
         vita2d_end_drawing();vita2d_swap_buffers();
     }
 };
