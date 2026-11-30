@@ -28,7 +28,7 @@ struct App {
     App(){if(demo)feed.posts=source.load(); for(const auto& post:feed.posts) if(std::find(communities.begin(),communities.end(),post.community)==communities.end()) communities.push_back(post.community);}
     vita2d_pgf* font=nullptr;
     bool isLight=false, running=true, detail=false, sidebarFocus=false;
-    int selected=0, top=0;
+    int selected=0, top=0, bodyOffset=0, bodyLines=0;
     std::size_t opened=0;
     const Palette& p() const {return isLight?light:dark;}
     void rect(int x,int y,int w,int h,unsigned c){vita2d_draw_rectangle(x,y,w,h,c);}
@@ -51,6 +51,17 @@ struct App {
         }
         if(!line.empty() && used<lines)text(x,y+used*26,line,c,scale);
     }
+    void drawBody(const std::string& body){
+        std::istringstream words(body);std::string word,line;std::vector<std::string> lines;
+        while(words>>word){
+            if(word.size()>120)word=word.substr(0,117)+"...";
+            std::string next=line.empty()?word:line+" "+word;
+            if(!line.empty() && vita2d_pgf_text_width(font,1.0f,next.c_str())>674){lines.push_back(line);line=word;}else line=next;
+        }
+        if(!line.empty())lines.push_back(line);
+        bodyLines=static_cast<int>(lines.size());bodyOffset=std::clamp(bodyOffset,0,std::max(0,bodyLines-4));
+        for(int i=bodyOffset;i<bodyLines && i<bodyOffset+4;++i)text(252,255+(i-bodyOffset)*26,lines[i],p().text,1.0f);
+    }
     int tabIndex() const {return static_cast<int>(feed.tab);}
     int count() const {
         if(feed.tab==vr::Tab::Communities)return communities.size();
@@ -69,7 +80,7 @@ struct App {
     }
     void sort(){feed.sort=static_cast<vr::Sort>((static_cast<int>(feed.sort)+1)%3);selected=top=0;}
     void move(int d){
-        if(detail)return;
+        if(detail){bodyOffset=std::clamp(bodyOffset+d,0,std::max(0,bodyLines-4));return;}
         if(sidebarFocus){tab(tabIndex()+d);sidebarFocus=true;return;}
         selected+=d;clamp();
     }
@@ -83,7 +94,7 @@ struct App {
             auto community=communities[selected];tab(0);feed.community=community;
         }else{
             auto v=feed.visible();
-            if(!v.empty()){opened=v[selected];detail=true;}
+            if(!v.empty()){opened=v[selected];bodyOffset=0;bodyLines=0;detail=true;}
         }
     }
     void back(){if(detail){detail=false;clamp();}else if(!feed.community.empty())tab(2);else if(tabIndex()!=0)tab(0);else sidebarFocus=!sidebarFocus;}
@@ -147,9 +158,9 @@ struct App {
             round(234,112,710,369,c.panel);
             text(252,144,"u/"+a.author+(demo?"  |  Sample content":"  |  Imported content"),c.muted,0.85f);
             wrapped(252,185,674,a.title,c.text,1.3f,2);
-            wrapped(252,255,674,a.body,c.text,1.0f,4);
+            drawBody(a.body);
             rect(252,345,674,1,c.line);
-            text(252,373,"Read-only mode / no network connection",c.muted,0.9f);
+            text(252,373,bodyLines>4?"Up/Down to scroll  |  Offline reader":"Read-only mode / no network connection",c.muted,0.9f);
             
             round(580,390,345,40,a.saved?c.focus:c.sidebar);
             
