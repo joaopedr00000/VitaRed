@@ -1,0 +1,43 @@
+name: VitaRed CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vitared-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  model-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run model tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Isrc tests/feed_test.cpp -o /tmp/feed_test
+          /tmp/feed_test
+  vita-build:
+    needs: model-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Vita package
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace vitasdk/vitasdk:2026.08 sh -c 'cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel 2'
+      - name: Verify package
+        run: |
+          test -s build/VitaRed.vpk
+          unzip -t build/VitaRed.vpk
+          unzip -Z1 build/VitaRed.vpk | grep -Fx eboot.bin
+          unzip -Z1 build/VitaRed.vpk | grep -Fx sce_sys/param.sfo
+          sha256sum build/VitaRed.vpk > build/VitaRed.vpk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VitaRed
+          path: |
+            build/VitaRed.vpk
+            build/VitaRed.vpk.sha256
+          if-no-files-found: error
