@@ -4,7 +4,11 @@ VitaRed is an independent, native community reader for PlayStation Vita, inspire
 
 ## Development preview
 
-A native UI with offline sample content. No Reddit account connection is available yet; real API access requires approval. Sample posts are fictional, and votes and bookmarks are local only.
+A native, read-only UI with offline sample content or locally imported posts. No account or network connection is required. Reddit API connectivity is not implemented; approved data access is required for live feeds. Bookmarks are local to the current session.
+
+## Offline reading
+
+Create `ux0:data/VitaRed/posts.tsv` with VitaShell and copy in your own or otherwise authorized content. Each UTF-8 line contains five tab-separated fields: ID, community, author, title, and body. The file is limited to 1 MiB and 200 posts. If no valid posts are loaded, the UI clearly labels fictional sample content. Restart the app after changing the file. Use Up/Down in a post to scroll, and Triangle to bookmark.
 
 ## Build
 
