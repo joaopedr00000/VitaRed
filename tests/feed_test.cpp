@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "feed.hpp"
+#include "local_source.hpp"
+#include <sstream>
 #include <cassert>
 int main(){
     vr::SampleSource source; vr::Feed f(source);
@@ -16,4 +18,9 @@ int main(){
     f.community.clear(); f.sort=vr::Sort::New; assert(f.visible().front()==5);
     f.sort=vr::Sort::Top; assert(f.visible().front()==0);
     f.tab=vr::Tab::Settings; assert(f.visible().empty());
+    std::istringstream input("1\tvitahacks\treader\tTitle\tBody\n1\tduplicate\treader\tTitle\tBody\nbad\n2\tcommunity\treader\tAnother title\tAnother body\n");
+    auto imported=vr::LocalSource::parse(input);
+    assert(imported.size()==2 && imported[1].community=="community");
+    std::istringstream oversized(std::string(9000,'x')+"\n3\tcommunity\treader\tTitle\tBody\n");
+    assert(vr::LocalSource::parse(oversized).size()==1);
 }
