@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <cctype>
 
 namespace vr {
 enum class Tab { Home, Popular, Communities, Saved, Settings };
@@ -38,7 +39,8 @@ public:
     std::vector<Post> posts;
     Tab tab=Tab::Home;
     Sort sort=Sort::Hot;
-    std::string community;
+    std::string community, query;
+    static std::string lower(std::string s){for(auto& c:s)c=static_cast<char>(std::tolower(static_cast<unsigned char>(c)));return s;}
     std::vector<std::size_t> visible() const {
         std::vector<std::size_t> v;
         if(tab==Tab::Settings || tab==Tab::Communities) return v;
@@ -46,6 +48,7 @@ public:
             const auto& p=posts[i];
             if(tab==Tab::Saved && !p.saved) continue;
             if(!community.empty() && tab==Tab::Home && p.community!=community) continue;
+            if(!query.empty() && lower(p.title+" "+p.community+" "+p.author+" "+p.body).find(lower(query))==std::string::npos)continue;
             v.push_back(i);
         }
         if(sort==Sort::Top || tab==Tab::Popular)
