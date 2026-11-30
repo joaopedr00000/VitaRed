@@ -24,7 +24,7 @@ class SampleSource final : public FeedSource {
 public:
     std::vector<Post> load() const override {
         return {
-          {"1","vitahacks","sample_dev","A new chapter for Vita homebrew","A fictional discussion about native applications and keeping handheld communities alive.",248,32},
+          {"1","vitahacks","sample_dev","A new chapter for Vita homebrew","A fictional discussion about native applications and keeping handheld communities alive. This longer sample is included to test the reading screen on PlayStation Vita. Try changing the reading font in Settings, then open this post again. The article should stay inside the card without overlapping its footer or sidebar. Use the directional buttons or swipe up and down to move through the text. Returning to the feed should preserve the selected post. You can also switch to the sample discussion, collapse replies, and browse the illustrated media gallery. All content shown in this example is local and fictional. No internet connection or account is needed. The laboratory is intended to expose layout problems before a real data source is connected.",248,32},
           {"2","PSVitaHomebrew","sample_reader","What is your favorite homebrew app?","Share your favorite offline tools, games and utilities. This is a local preview.",86,19},
           {"3","opensource","sample_coder","Small devices, big ideas","Open source tools can make older hardware useful for many more years.",153,12},
           {"4","gaming","sample_player","Handheld gaming memories","What made your first handheld special? This example is not a live Reddit post.",71,8},
